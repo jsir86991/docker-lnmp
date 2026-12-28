@@ -1,0 +1,38 @@
+# ============================================================
+# WebSocket / 长连接反向代理模板（可选，不默认 include）
+# 使用方法：在站点 server{} 里 include /etc/nginx/conf.d/snippets/websocket.conf.example;
+# 或将本文件复制为 websocket.conf 后按需修改再 include
+# 依赖 00-global.conf 中定义的 $connection_upgrade 变量
+# 注意：确认后端真实路径是 /home/... 还是 /...，两者二选一
+# ============================================================
+
+location ^~ /home/ {
+    # 后端实际地址，按你的服务修改；端口 41212 与 SNI 域名分开指定
+    proxy_pass https://127.0.0.1:41212/home/;
+    proxy_http_version 1.1;
+
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection $connection_upgrade;
+    proxy_set_header Host ray.freeys.cc;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+
+    proxy_ssl_server_name on;
+    proxy_ssl_name ray.freeys.cc;
+    proxy_ssl_session_reuse on;
+    proxy_ssl_verify off;
+
+    proxy_connect_timeout 10s;
+    proxy_send_timeout 3600s;
+    proxy_read_timeout 3600s;
+    proxy_buffering off;
+    proxy_request_buffering off;
+    proxy_cache off;
+    proxy_next_upstream off;      # 升级后不要切到下一个上游重试
+    tcp_nodelay on;
+
+    # 排障期建议先开启日志，确认 101 握手成功后再按需关闭
+    # access_log /var/log/nginx/ws-access.log;
+    # error_log  /var/log/nginx/ws-error.log info;
+}

@@ -1,0 +1,72 @@
+# ============================================================
+# MySQL 5.7.44 / 2H2G 调优配置
+# 对应 compose 挂载：./mysql/conf.d:/etc/mysql/conf.d:ro
+# 说明：compose 的 healthcheck 用 mysqladmin ping -h 127.0.0.1 -uroot
+#       因此不要开启 skip-networking，也不要限制 root 的主机认证
+# 重要：MySQL 只认整行 # 或 ; 注释，不支持行尾注释
+# ============================================================
+
+[mysqld]
+# ---------- 字符集 ----------
+character-set-server = utf8mb4
+collation-server = utf8mb4_unicode_ci
+init_connect = 'SET NAMES utf8mb4'
+
+# ---------- 兼容老程序（PHP 7.0 时代代码） ----------
+# 去掉 ONLY_FULL_GROUP_BY / STRICT_TRANS_TABLES / NO_ZERO_DATE，避免老 SQL 报错
+sql_mode = NO_ENGINE_SUBSTITUTION
+default_storage_engine = InnoDB
+default_authentication_plugin = mysql_native_password
+
+# ---------- 内存核心：2G 机器给 InnoDB 192M ----------
+innodb_buffer_pool_size = 192M
+innodb_buffer_pool_instances = 1
+# 与 5.7 默认一致；改大需先停机并清理 ib_logfile*
+innodb_log_file_size = 48M
+innodb_log_buffer_size = 2M
+# 追求写入性能可改 2（宕机最多丢 1 秒事务）
+innodb_flush_log_at_trx_commit = 1
+innodb_file_per_table = 1
+innodb_io_capacity = 200
+innodb_thread_concurrency = 0
+innodb_lock_wait_timeout = 30
+
+# ---------- 连接与线程：控制峰值内存 ----------
+# 默认 151，2G 上过高易被并发打爆
+max_connections = 60
+max_connect_errors = 100
+max_allowed_packet = 16M
+thread_cache_size = 8
+wait_timeout = 120
+interactive_timeout = 120
+
+# ---------- 表缓存与临时表 ----------
+table_open_cache = 256
+table_definition_cache = 256
+open_files_limit = 1024
+tmp_table_size = 32M
+max_heap_table_size = 32M
+
+# ---------- 单连接 buffer：调小，避免 60 并发时叠加爆内存 ----------
+sort_buffer_size = 256K
+join_buffer_size = 256K
+read_buffer_size = 256K
+read_rnd_buffer_size = 256K
+bulk_insert_buffer_size = 8M
+
+# ---------- 关闭无用特性，省内存 ----------
+query_cache_type = 0
+query_cache_size = 0
+performance_schema = OFF
+
+# ---------- 可选：仅首次初始化前设置的项 ----------
+# 表名不区分大小写；若 ./mysql/data 已初始化，切勿再加，否则启动失败
+# lower_case_table_names = 1
+# 关闭反向 DNS；若授权用户按主机名限制则不要开
+# skip_name_resolve = 1
+
+[client]
+default-character-set = utf8mb4
+
+[mysql]
+default-character-set = utf8mb4
