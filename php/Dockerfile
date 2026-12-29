@@ -19,6 +19,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
  && docker-php-ext-install -j"$(nproc)" zip mysqli pdo_mysql opcache gd \
  && rm -rf /var/lib/apt/lists/*
 
+RUN docker-php-ext-install bcmath
+
 # redis：5.3.7 是最后一个支持 PHP 7.0 的 phpredis
 RUN pecl install redis-5.3.7 \
  && docker-php-ext-enable redis \
